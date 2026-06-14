@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>なおしかた / NAOSHIKATA — 二択を、連続に。</title>
+<meta name="description" content="Re:DeSign パターン図鑑。よくある二値(Boolean)のUIを、連続値(Float)に作り直す型録。ボタン→ダイヤル、合否→確からしさ…全部その場で触れる。">
+<meta property="og:title" content="なおしかた / NAOSHIKATA">
+<meta property="og:description" content="二択を、連続に。Boolean→Float のデザイン型録 — Re:DeSign">
+<meta name="theme-color" content="#0a0a0f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0f'/%3E%3Cline x1='6' y1='12' x2='26' y2='12' stroke='%239d87b8' stroke-width='2'/%3E%3Ccircle cx='11' cy='12' r='3.5' fill='%239d87b8'/%3E%3Cline x1='6' y1='21' x2='26' y2='21' stroke='%23d4a853' stroke-width='2'/%3E%3Ccircle cx='21' cy='21' r='3.5' fill='%23d4a853'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --void:#0a0a0f; --void-deep:#06060a; --surface:#15141a; --surface-hi:#1c1a23;
+    --gold:#d4a853; --gold-soft:rgba(212,168,83,.12); --gold-glow:rgba(212,168,83,.22); --gold-edge:rgba(212,168,83,.45);
+    --ame:#9d87b8; --ame-soft:rgba(157,135,184,.12); --ame-edge:rgba(157,135,184,.4); /* R柱=紫水晶 */
+    --fg1:#e8e0d0; --fg2:#b8b0a0; --fg3:#807868; --dim:#5a5448;
+    --border:rgba(200,184,160,.07); --border-hi:rgba(212,168,83,.22);
+    --bool:#8a93b3; --bool-soft:rgba(138,147,179,.12);
+    --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic Medium","Yu Gothic",system-ui,sans-serif;
+    --mono:"SFMono-Regular",Menlo,Consolas,"Courier New",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:radial-gradient(120% 80% at 50% 0%,#0d0b13 0%,var(--void) 45%,var(--void-deep) 100%);
+    color:var(--fg1); font-family:var(--sans); line-height:1.8; letter-spacing:.02em; -webkit-font-smoothing:antialiased;
+    min-height:100vh; overflow-x:hidden}
+  canvas#sky{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none}
+  .wrap{position:relative; z-index:1; max-width:920px; margin:0 auto; padding:clamp(24px,5vw,60px) clamp(16px,4vw,28px) 100px}
+
+  header.hero{text-align:center; padding:clamp(20px,6vw,60px) 0 36px}
+  .kicker{font-family:var(--mono); font-size:12px; letter-spacing:.4em; color:var(--ame); margin-bottom:14px}
+  h1{font-size:clamp(38px,9vw,68px); font-weight:600; letter-spacing:.14em; margin:.1em 0 .2em;
+    text-shadow:0 0 30px var(--gold-glow)}
+  .sub{font-size:clamp(15px,2.5vw,19px); color:var(--fg2); max-width:30em; margin:0 auto}
+  .sub b{color:var(--gold); font-weight:600}
+  .thesis{max-width:34em; margin:26px auto 0; color:var(--fg2); font-size:15px; border-top:1px solid var(--border); padding-top:22px}
+  .thesis b{color:var(--ame)}
+
+  .axis{display:flex; align-items:center; justify-content:center; gap:14px; margin:30px auto 6px; font-family:var(--mono); font-size:12px; color:var(--fg3)}
+  .axis .b{color:var(--bool)} .axis .f{color:var(--gold)}
+  .axis .ln{height:2px; width:120px; border-radius:2px; background:linear-gradient(90deg,var(--bool),var(--gold))}
+
+  .pat{background:linear-gradient(180deg,var(--surface),var(--surface-hi)); border:1px solid var(--border); border-radius:18px;
+    padding:clamp(20px,4vw,34px); margin:22px 0; box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  .pat-no{font-family:var(--mono); font-size:12px; letter-spacing:.3em; color:var(--ame)}
+  .pat-name{font-size:clamp(21px,4vw,27px); font-weight:600; margin:.1em 0 .1em; letter-spacing:.06em}
+  .pat-name small{font-family:var(--mono); font-size:13px; color:var(--fg3); font-weight:400; letter-spacing:.1em; margin-left:.5em}
+  .pat-line{color:var(--fg2); font-size:15px; margin:.4em 0 1.3em}
+
+  .ba{display:grid; grid-template-columns:1fr auto 1fr; gap:clamp(12px,3vw,26px); align-items:stretch}
+  @media(max-width:600px){ .ba{grid-template-columns:1fr; gap:14px} .arrow{transform:rotate(90deg); justify-self:center} }
+  .side{border-radius:14px; padding:18px 16px; display:flex; flex-direction:column; min-height:170px}
+  .side.before{background:var(--bool-soft); border:1px solid rgba(138,147,179,.18)}
+  .side.after{background:var(--gold-soft); border:1px solid var(--gold-edge)}
+  .side .tag{font-family:var(--mono); font-size:11px; letter-spacing:.2em; margin-bottom:14px}
+  .before .tag{color:var(--bool)} .after .tag{color:var(--gold)}
+  .demo{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center}
+  .arrow{display:flex; align-items:center; color:var(--fg3); font-size:22px}
+
+  /* boolean controls */
+  .btns{display:flex; gap:10px}
+  .bbtn{font-family:var(--sans); font-size:14px; color:var(--fg2); background:transparent; border:1px solid rgba(138,147,179,.4);
+    border-radius:10px; padding:9px 18px; cursor:pointer; transition:all .15s}
+  .bbtn.on{background:var(--bool); color:#0a0a0f; border-color:var(--bool); font-weight:600}
+  .toggle{font-family:var(--sans); font-size:14px; color:var(--fg2); background:transparent; border:1px solid rgba(138,147,179,.4);
+    border-radius:99px; padding:9px 20px; cursor:pointer; min-width:130px; transition:all .15s}
+  .toggle.on{background:var(--bool); color:#0a0a0f; border-color:var(--bool); font-weight:600}
+  .bool-read{font-family:var(--mono); font-size:13px; color:var(--fg3); min-height:1.4em}
+
+  /* float controls — あわいの金のダイヤルと同じ言語 */
+  .dial{width:90%; -webkit-appearance:none; appearance:none; height:5px; border-radius:99px; outline:none; cursor:pointer;
+    background:linear-gradient(90deg,rgba(138,147,179,.35),var(--gold-edge))}
+  .dial::-webkit-slider-thumb{-webkit-appearance:none; width:22px; height:22px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#f0d89a,var(--gold) 70%); border:2px solid #1a1812;
+    box-shadow:0 0 0 4px var(--gold-soft),0 0 14px var(--gold-glow); cursor:grab}
+  .dial::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0d89a,var(--gold) 70%);
+    border:2px solid #1a1812;box-shadow:0 0 0 4px var(--gold-soft),0 0 14px var(--gold-glow);cursor:grab}
+  .fval{font-family:var(--mono); font-size:26px; color:var(--gold); text-shadow:0 0 14px var(--gold-glow)}
+  .fread{font-size:13px; color:var(--fg2); min-height:1.4em}
+
+  .demo-stage{width:100%; height:46px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    font-size:14px; color:var(--fg1); transition:background .15s, color .15s; border:1px solid var(--border)}
+  .gauge{width:90%; height:8px; border-radius:99px; background:rgba(255,255,255,.06); overflow:hidden}
+  .gauge>i{display:block;height:100%;width:50%;background:linear-gradient(90deg,var(--dim),var(--gold));border-radius:99px}
+  .heart{font-size:30px; line-height:1; transition:transform .1s; filter:drop-shadow(0 0 6px var(--gold-glow))}
+  .sprout{font-size:30px; line-height:1; transition:transform .15s, filter .15s}
+
+  .cta{margin-top:14px; font-size:12.5px}
+  .cta a{color:var(--gold); text-decoration:none; border-bottom:1px solid var(--gold-edge); padding-bottom:1px}
+  .cta a:hover{color:#f0d89a}
+
+  footer{margin-top:50px; border-top:1px solid var(--border); padding-top:30px; text-align:center; color:var(--fg3); font-size:13px}
+  footer .links{display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:center; margin:16px 0}
+  footer a{color:var(--fg2); text-decoration:none; border-bottom:1px solid var(--border)}
+  footer a:hover{color:var(--gold)}
+  .pill{display:inline-block; font-family:var(--mono); font-size:11px; letter-spacing:.18em; color:var(--ame);
+    border:1px solid var(--ame-edge); border-radius:99px; padding:3px 12px; margin-bottom:10px}
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="wrap">
+  <header class="hero">
+    <div class="kicker">R E : D E S I G N &nbsp;·&nbsp; 型 録</div>
+    <h1>なおしかた</h1>
+    <div class="sub"><b>二択を、連続に。</b><br>よくある「はい／いいえ」のUIを、<b>0.0〜1.0</b> のFloatに作り直す型録。</div>
+    <div class="thesis">デザインを良し悪しでなく<b>系譜</b>で捉え直す——それが Re:DeSign。
+      ここに集めたのは「Boolean→Float」というひとつの作り直し方(なおしかた)で貫かれた、UIの型たち。
+      左が二値、右が連続。<b>右のスライダーは、ぜんぶその場で触れます。</b>あいだを、確かめてください。</div>
+    <div class="axis"><span class="b">0｜1 &nbsp;Boolean</span><span class="ln"></span><span class="f">0.0–1.0 &nbsp;Float</span></div>
+  </header>
+
+  <div id="cards"></div>
+
+  <footer>
+    <div class="pill">この型録じたいが Boolean→Float</div>
+    <div>「良い／悪い」でデザインを裁かない。<b style="color:var(--fg2)">どれだけ連続にできたか</b>で見る。</div>
+    <div class="links">
+      <a href="https://osakenpiro.github.io/awai/">あわい(ボタン→ダイヤルの実例)</a>
+      <a href="https://osakenpiro.github.io/">玄関</a>
+      <a href="https://osakenpiro.github.io/works/">WORKS</a>
+    </div>
+    <div style="color:var(--dim); font-size:11.5px; letter-spacing:.1em">なおしかた / NAOSHIKATA · Re:DeSign · #全人類UX改善計画 · Visionium</div>
+  </footer>
+</div>
+<script>
+"use strict";
+/* なおしかた / NAOSHIKATA — Re:DeSign Boolean→Float pattern catalog
+   各パターン: 左=二値UI(触れる) / 右=Float UI(触れる)。あいだを体感させる。 */
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const f2=v=>v.toFixed(2);
+const lerpC=(c1,c2,t)=>c1.map((v,i)=>Math.round(v+(c2[i]-v)*t));
+const rgb=a=>`rgb(${a[0]},${a[1]},${a[2]})`;
+
+const PATTERNS=[
+ {no:"01", name:"ボタン → ダイヤル", en:"Button → Dial",
+  line:"「はい／いいえ」は、あいだを捨てている。ほとんどの本心は、その間にある。",
+  cta:'実例: <a href="https://osakenpiro.github.io/awai/">あわい / AWAI</a> — 全選択がスライダーのゲーム',
+  before:(el)=>{
+    el.innerHTML=`<div class="btns"><button class="bbtn" data-v="はい">はい</button><button class="bbtn" data-v="いいえ">いいえ</button></div><div class="bool-read" id="r">どちらか、ひとつ</div>`;
+    const r=el.querySelector("#r");
+    el.querySelectorAll(".bbtn").forEach(b=>b.onclick=()=>{el.querySelectorAll(".bbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");r.textContent="→ "+b.dataset.v+"（で確定）";});
+  },
+  after:(el)=>floatDial(el,.5,p=>{
+    const ph = p<.15?"ほとんど、いいえ":p<.4?"どちらかといえば、いいえ":p<=.6?"まんなか。決めかねている":p<.85?"どちらかといえば、はい":"ほとんど、はい";
+    return ph;})},
+
+ {no:"02", name:"チェックボックス → つまみ", en:"Checkbox → Knob",
+  line:"ON／OFFでは「夜中だけ静かに」を表せない。強さは、本来つまみだ。",
+  cta:'近い思想: <a href="https://osakenpiro.github.io/">通知・設定の連続化</a>',
+  before:(el)=>{
+    el.innerHTML=`<button class="toggle" id="t">🔔 通知 ON</button><div class="bool-read" id="r">鳴るか、鳴らないか</div>`;
+    let on=true; const t=el.querySelector("#t"), r=el.querySelector("#r");
+    const draw=()=>{t.classList.toggle("on",on);t.textContent=on?"🔔 通知 ON":"🔕 通知 OFF";r.textContent=on?"全部、鳴る":"全部、鳴らない";};
+    t.onclick=()=>{on=!on;draw()}; draw();},
+  after:(el)=>floatDial(el,.37,p=>{
+    const pc=Math.round(p*100);
+    const ph = p<.05?"完全に静か":p<.3?pc+"% — 静かに、大事なものだけ":p<.7?pc+"% — ほどほどに":"100% — ぜんぶ届く";
+    return ph;}, p=>Math.round(p*100)+"%")},
+
+ {no:"03", name:"タブ → ブレンド", en:"Tabs → Crossfade",
+  line:"「昼か夜か」を切り替えるUI。けれど朝も夕も、そのあいだにある。",
+  cta:"あいだの時刻は、タブの隙間に落ちていた",
+  before:(el)=>{
+    el.innerHTML=`<div class="btns"><button class="bbtn on" data-k="0">昼</button><button class="bbtn" data-k="1">夜</button></div><div class="demo-stage" id="s">昼の画面</div>`;
+    const s=el.querySelector("#s");
+    const set=k=>{s.style.background=k? "#10131f":"#e8e4d8"; s.style.color=k?"#aeb6d6":"#3a3530"; s.textContent=k?"夜の画面":"昼の画面";};
+    el.querySelectorAll(".bbtn").forEach(b=>b.onclick=()=>{el.querySelectorAll(".bbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");set(+b.dataset.k);});
+    set(0);},
+  after:(el)=>{
+    floatDial(el,.5,p=>{ return p<.2?"朝まだき":p<.45?"昼":p<.55?"たそがれ":p<.8?"宵":"真夜中"; },null,(p,stage)=>{
+      const day=[232,228,216], night=[16,19,31]; const c=lerpC(day,night,p);
+      stage.style.background=rgb(c); const tx=lerpC([58,53,48],[174,182,214],p);
+      stage.style.color=rgb(tx); stage.textContent="空の色";});
+    },
+  stage:true},
+
+ {no:"04", name:"合否 → 確からしさ", en:"Pass/Fail → Confidence",
+  line:"「エラー」は、惜しい入力も致命的なミスも、ぜんぶ同じ赤にする。",
+  cta:'近い実装: <a href="https://osakenpiro.github.io/">かげん(所属度)</a> / はかりごと',
+  before:(el)=>{
+    el.innerHTML=`<button class="toggle on" id="t">✓ 正しい</button><div class="bool-read" id="r">通すか、弾くか</div>`;
+    let ok=true; const t=el.querySelector("#t"), r=el.querySelector("#r");
+    const draw=()=>{t.classList.toggle("on",ok); t.style.borderColor=ok?"":"#b3697a"; t.textContent=ok?"✓ 正しい":"✗ エラー"; r.textContent=ok?"合格":"不合格（理由は一律）";};
+    t.onclick=()=>{ok=!ok;draw()}; draw();},
+  after:(el)=>{
+    floatGauge(el,.78,p=> p<.3?"あやしい":p<.6?"判断保留":p<.85?"たぶん、合っている":"ほぼ確実");
+  }, gauge:true},
+
+ {no:"05", name:"いいね → ぬくもり", en:"Like → Warmth",
+  line:"「いいね」ひとつでは、“めちゃくちゃ好き”が言えない。好意は、温度だ。",
+  cta:"反応を1bitに圧縮するのを、やめる",
+  before:(el)=>{
+    el.innerHTML=`<button class="toggle" id="t">♡ いいね</button><div class="bool-read" id="r">0 か 1</div>`;
+    let on=false; const t=el.querySelector("#t"), r=el.querySelector("#r");
+    const draw=()=>{t.classList.toggle("on",on); t.textContent=on?"♥ いいね済":"♡ いいね"; r.textContent=on?"1":"0";};
+    t.onclick=()=>{on=!on;draw()}; draw();},
+  after:(el)=>{
+    const wrap=document.createElement("div"); wrap.className="demo"; wrap.style.width="100%";
+    wrap.innerHTML=`<div class="heart" id="h">♥</div>`;
+    el.appendChild(wrap);
+    floatDial(el,.55,p=>{ return p<.1?"…ふつう":p<.4?"ちょっと好き":p<.7?"好き":p<.92?"かなり好き":"めちゃくちゃ好き"; },null,(p)=>{
+      const h=el.querySelector("#h"); h.style.transform=`scale(${0.7+p*0.8})`;
+      h.style.color=rgb(lerpC([90,84,72],[240,120,110],p)); h.style.opacity=0.35+p*0.65;});
+  }},
+
+ {no:"06", name:"完了 → 育ち", en:"Done → Growth",
+  line:"「やった／まだ」の二択は、“育ちかけ”を無かったことにする。進捗は連続だ。",
+  cta:'近い実装: <a href="https://osakenpiro.github.io/wakuwaku/">ワクワク</a> — 0.0→1.0の5段階',
+  before:(el)=>{
+    el.innerHTML=`<button class="toggle" id="t">☐ タスク</button><div class="bool-read" id="r">未完了</div>`;
+    let done=false; const t=el.querySelector("#t"), r=el.querySelector("#r");
+    const draw=()=>{t.classList.toggle("on",done); t.textContent=done?"☑ タスク":"☐ タスク"; r.textContent=done?"完了":"未完了（途中は無)";};
+    t.onclick=()=>{done=!done;draw()}; draw();},
+  after:(el)=>{
+    const wrap=document.createElement("div"); wrap.className="demo"; wrap.style.width="100%";
+    wrap.innerHTML=`<div class="sprout" id="sp">🌱</div>`; el.appendChild(wrap);
+    floatDial(el,.4,p=>{ return p<.1?"未着手 0.0":p<.3?"ログライン 0.2":p<.55?"構想 0.5":p<.85?"執筆中 0.8":"完成 1.0"; },null,(p)=>{
+      const sp=el.querySelector("#sp"); sp.textContent = p<.1?"·":p<.3?"🌱":p<.55?"🌿":p<.85?"🪴":"🌳";
+      sp.style.transform=`scale(${0.8+p*0.6})`;});
+  }}
+];
+
+/* float widget builders */
+function floatDial(el, init, phrase, valfmt, sideFx){
+  const box=document.createElement("div"); box.className="demo"; box.style.width="100%";
+  box.innerHTML=`<div class="fval" data-val>0.50</div><input class="dial" type="range" min="0" max="1" step="0.01" value="${init}"><div class="fread" data-read></div>`;
+  el.appendChild(box);
+  const dial=box.querySelector(".dial"), val=box.querySelector("[data-val]"), read=box.querySelector("[data-read]");
+  const upd=()=>{const p=parseFloat(dial.value); val.textContent= valfmt?valfmt(p):f2(p); read.textContent=phrase(p);
+    if(sideFx) sideFx(p, el.querySelector(".demo-stage"));};
+  dial.addEventListener("input",upd); upd();
+}
+function floatGauge(el, init, phrase){
+  const box=document.createElement("div"); box.className="demo"; box.style.width="100%";
+  box.innerHTML=`<div class="fval" data-val>0.50</div><div class="gauge"><i data-fill></i></div>
+    <input class="dial" type="range" min="0" max="1" step="0.01" value="${init}"><div class="fread" data-read></div>`;
+  el.appendChild(box);
+  const dial=box.querySelector(".dial"), val=box.querySelector("[data-val]"), fill=box.querySelector("[data-fill]"), read=box.querySelector("[data-read]");
+  const upd=()=>{const p=parseFloat(dial.value); val.textContent=f2(p); fill.style.width=(p*100)+"%";
+    fill.style.background=`linear-gradient(90deg,#8a93b3,${p<.5?'#c2a15e':'#d4a853'})`; read.textContent=phrase(p);};
+  dial.addEventListener("input",upd); upd();
+}
+
+/* render */
+const host=document.getElementById("cards");
+PATTERNS.forEach(p=>{
+  const c=document.createElement("div"); c.className="pat";
+  c.innerHTML=`<div class="pat-no">PATTERN ${p.no}</div>
+    <div class="pat-name">${p.name}<small>${p.en}</small></div>
+    <div class="pat-line">${p.line}</div>
+    <div class="ba">
+      <div class="side before"><div class="tag">BEFORE — 二値</div><div class="demo bdemo"></div></div>
+      <div class="arrow">→</div>
+      <div class="side after"><div class="tag">AFTER — 連続</div><div class="ademo">${p.stage?'<div class="demo-stage">空の色</div>':''}</div></div>
+    </div>
+    <div class="cta">${p.cta}</div>`;
+  host.appendChild(c);
+  p.before(c.querySelector(".bdemo"));
+  p.after(c.querySelector(".ademo"));
+});
+
+/* faint starfield */
+(function(){const c=document.getElementById("sky"),x=c.getContext("2d");
+  const rd=matchMedia("(prefers-reduced-motion: reduce)").matches; let W,H,st;
+  function rs(){W=c.width=innerWidth;H=c.height=innerHeight;const n=Math.min(70,(W*H/22000)|0);
+    st=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1+.2,a:Math.random(),s:Math.random()*.015+.003,g:Math.random()<.08}));}
+  function dr(){x.clearRect(0,0,W,H);for(const s of st){if(!rd){s.a+=s.s;if(s.a>1||s.a<.1)s.s*=-1;}x.globalAlpha=.12+s.a*.5;x.fillStyle=s.g?"#9d87b8":"#cfd6e6";x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill();}x.globalAlpha=1;if(!rd)requestAnimationFrame(dr);}
+  addEventListener("resize",rs);rs();dr();})();
+</script>
+</body>
+</html>
